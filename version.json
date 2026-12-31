@@ -1,5 +1,5 @@
 {
-  "version": "0.0.5",
-  "changelog": "افزودن پنجره‌ی نمایش کد QR، قابلیت پشتیبان‌گیری/بازیابی، و مسیریابی هوشمند JSON در V2Ray (شامل مسدودسازی تبلیغات و IR)",
+  "version": "0.0.6",
+  "changelog": "اصلاح ذخیره تنظیمات اشتراک، سخت‌گیری امنیتی پنل و ورکر، نسخه کم‌حجم و پشتیبانی از Cloudflare Pages",
   "jasazUrl": "https://jasaz.pages.dev/?preset=nahanmini"
 }
