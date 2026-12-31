@@ -9,6 +9,8 @@ let آی_پی_های_پروکسی = ["proxyip.cmliussss.net"];
 let آدرس_های_تمیز = ["openai.com"];
 let نگاشت_گره_ها = [];
 let رمز_عبور_مدیریت = "admin123";
+let جدول_ساخته_شده = false;
+let زمان_آخرین_خواندن_تنظیمات = 0;
 
 let آدرس_گیت_هاب_داشبورد = "https://raw.githubusercontent.com/itsyebekhe/NahanMini/main/src/dash/index.html";
 let آدرس_سی_دی_ان_داشبورد = "https://cdn.jsdelivr.net/gh/itsyebekhe/NahanMini@main/src/dash/index.html";
@@ -36,9 +38,10 @@ export default {
     آدرس_گیت_هاب_داشبورد = env.DASH_URL ?? آدرس_گیت_هاب_داشبورد;
     آدرس_سی_دی_ان_داشبورد = env.DASH_CDN_URL ?? آدرس_سی_دی_ان_داشبورد;
 
-    if (env.DB) {
+    if (env.DB && Date.now() - زمان_آخرین_خواندن_تنظیمات > 30000) {
       try {
-        await مقداردهی_پایگاه_داده(env.DB);
+        if (!جدول_ساخته_شده) { await مقداردهی_پایگاه_داده(env.DB); جدول_ساخته_شده = true; }
+        زمان_آخرین_خواندن_تنظیمات = Date.now();
         const رکوردها = await env.DB.prepare("SELECT key, value FROM settings").all();
         if (رکوردها?.results) {
           for (const سطر of رکوردها.results) {
@@ -72,13 +75,13 @@ export default {
     const مسیر_جاری = decodeURIComponent(url.pathname);
     const پیشوند = `/${مسیر_اشتراک}`;
 
-    const تطابق_ورود = مسیر_جاری === `${پیشوند}/login` || مسیر_جاری === "/login";
-    const تطابق_ای_پی_ای_ورود = مسیر_جاری === `${پیشوند}/api/login` || مسیر_جاری === "/api/login";
-    const تطابق_داشبورد = مسیر_جاری === `${پیشوند}/dash` || مسیر_جاری === "/dash";
-    const تطابق_تنظیمات = مسیر_جاری === `${پیشوند}/api/settings` || مسیر_جاری === "/api/settings";
+    const تطابق_ورود = مسیر_جاری === `${پیشوند}/login`;
+    const تطابق_ای_پی_ای_ورود = مسیر_جاری === `${پیشوند}/api/login`;
+    const تطابق_داشبورد = مسیر_جاری === `${پیشوند}/dash`;
+    const تطابق_تنظیمات = مسیر_جاری === `${پیشوند}/api/settings`;
     const تطابق_وی۲ری = مسیر_جاری === `${پیشوند}/${وی۲ری}`;
     const تطابق_کلش = مسیر_جاری === `${پیشوند}/${کلش}`;
-    const تطابق_جیسان = مسیر_جاری === `${پیشوند}/json` || مسیر_جاری === "/json";
+    const تطابق_جیسان = مسیر_جاری === `${پیشوند}/json`;
     const تطابق_تجمیع = مسیر_جاری === `${پیشوند}/info`;
     const تطابق_اشتراک = مسیر_جاری === پیشوند;
     const مسیر_ریشه = مسیر_جاری === "/" || مسیر_جاری === "";
@@ -99,13 +102,13 @@ export default {
         return await مدیریت_ورود(درخواست);
       }
       else if (تطابق_داشبورد) {
-        if (!بررسی_مجوز(درخواست)) {
+        if (!(await بررسی_مجوز(درخواست))) {
           return Response.redirect(`${url.origin}${پیشوند}/login`, 302);
         }
         return await بارگذاری_داشبورد();
       }
       else if (تطابق_تنظیمات) {
-        if (!بررسی_مجوز(درخواست)) {
+        if (!(await بررسی_مجوز(درخواست))) {
           return new Response(JSON.stringify({ خطا: "عدم دسترسی" }), {
             status: 401,
             headers: { "Content-Type": "application/json;charset=utf-8" },
@@ -126,7 +129,7 @@ export default {
         return اطلاعات_تجمیعی(درخواست.headers.get("Host"));
       }
       else if (تطابق_اشتراک) {
-        const عامل_کاربر = درخواست.headers.get("User-Agent").toLowerCase();
+        const عامل_کاربر = (درخواست.headers.get("User-Agent") || "").toLowerCase();
         const سازنده_پیکربندی = {
           [وی۲ری]: پیکربندی_وی۲ری,
           [کلش]: پیکربندی_کلش,
@@ -145,6 +148,7 @@ export default {
     }
 
     if (درخواست_وب_سوکت) {
+      if (مسیر_جاری !== پیشوند) return new Response("Not Found", { status: 404 });
       const پروکسی_سفارشی = url.searchParams.get("proxyip");
       return await ارتقا_به_وب_سوکت(پروکسی_سفارشی);
     }
@@ -249,16 +253,16 @@ async function راه‌اندازی_خط_لوله(رابط_وب_سوکت, پر�
     رابط_تی‌سی‌پی.readable.pipeTo(
       new WritableStream({
         write(chunk) {
-          رابط_وب_سوکت.send(chunk);
+          try { رابط_وب_سوکت.send(chunk); } catch {}
         },
       })
-    );
+    ).catch(() => { try { رابط_وب_سوکت.close(); } catch {} });
   }
 }
 
 // تابع ایجاد UUID
 function ایجاد_شناسه() {
-  const بیست_کاراکتر = Array.from(new TextEncoder().encode(مسیر_اشتراک))
+  const بیست_کاراکتر = Array.from(new TextEncoder().encode(`${مسیر_اشتراک}:${رمز_عبور_مدیریت}`))
     .map((byte) => byte.toString(16).padStart(2, "0"))
     .join("")
     .slice(0, 20)
@@ -677,43 +681,47 @@ async function بارگذاری_صفحه_ورود() {
 }
 
 // پردازش درخواست ورود و احراز هویت
+const تلاش_های_ورود = new Map();
+async function ساخت_توکن() {
+  const داده = new TextEncoder().encode(`${رمز_عبور_مدیریت}:${مسیر_اشتراک}:nahanmini`);
+  const هش = await crypto.subtle.digest("SHA-256", داده);
+  return [...new Uint8Array(هش)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
 async function مدیریت_ورود(درخواست) {
-  if (درخواست.method !== "POST") {
-    return new Response(null, { status: 405 });
+  if (درخواست.method !== "POST") return new Response(null, { status: 405 });
+  const آی_پی = درخواست.headers.get("CF-Connecting-IP") || "unknown";
+  const حالا = Date.now();
+  const رکورد = تلاش_های_ورود.get(آی_پی) || { count: 0, until: 0 };
+  if (رکورد.until > حالا) {
+    return new Response(JSON.stringify({ موفقیت: false, پیام: "تلاش‌های زیادی انجام شده؛ کمی بعد دوباره امتحان کنید" }), { status: 429, headers: { "Content-Type": "application/json;charset=utf-8" } });
   }
-
   try {
     const { password } = await درخواست.json();
     if (password === رمز_عبور_مدیریت) {
-      const توکن = btoa(رمز_عبور_مدیریت);
+      تلاش_های_ورود.delete(آی_پی);
+      const توکن = await ساخت_توکن();
       return new Response(JSON.stringify({ موفقیت: true, توکن }), {
         headers: {
           "Content-Type": "application/json;charset=utf-8",
-          "Set-Cookie": `admin_token=${توکن}; Path=/; HttpOnly; SameSite=Strict; Max-Age=86400`,
+          "Set-Cookie": `admin_token=${توکن}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=86400`,
         },
       });
     }
-    return new Response(JSON.stringify({ موفقیت: false, پیام: "رمز عبور نادرست است" }), {
-      status: 401,
-      headers: { "Content-Type": "application/json;charset=utf-8" },
-    });
+    رکورد.count++;
+    if (رکورد.count >= 10) { رکورد.until = حالا + 5 * 60 * 1000; رکورد.count = 0; }
+    تلاش_های_ورود.set(آی_پی, رکورد);
+    return new Response(JSON.stringify({ موفقیت: false, پیام: "رمز عبور نادرست است" }), { status: 401, headers: { "Content-Type": "application/json;charset=utf-8" } });
   } catch {
-    return new Response(JSON.stringify({ موفقیت: false, پیام: "درخواست نامعتبر است" }), {
-      status: 400,
-      headers: { "Content-Type": "application/json;charset=utf-8" },
-    });
+    return new Response(JSON.stringify({ موفقیت: false, پیام: "درخواست نامعتبر است" }), { status: 400, headers: { "Content-Type": "application/json;charset=utf-8" } });
   }
 }
 
-// اعتبارسنجی کوکی یا هدر دسترسی
-function بررسی_مجوز(درخواست) {
-  const توکن_صحیح = btoa(رمز_عبور_مدیریت);
+async function بررسی_مجوز(درخواست) {
+  const توکن_صحیح = await ساخت_توکن();
   const هدر_احراز = درخواست.headers.get("Authorization");
-  if (هدر_احراز === `Bearer ${توکن_صحیح}`) {
-    return true;
-  }
+  if (هدر_احراز === `Bearer ${توکن_صحیح}`) return true;
   const کوکی = درخواست.headers.get("Cookie") || "";
-  return کوکی.includes(`admin_token=${توکن_صحیح}`);
+  return کوکی.split(";").some((c) => c.trim() === `admin_token=${توکن_صحیح}`);
 }
 
 // پروکسی وب‌سایت استتار
