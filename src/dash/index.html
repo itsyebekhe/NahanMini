@@ -898,11 +898,38 @@
     const DEFAULT_JASAZ_CS = 'TLS_AES_256_GCM_SHA384:TLS_CHACHA20_POLY1305_SHA256:TLS_AES_128_GCM_SHA256:TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384:TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384:TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256:TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256:TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256:TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256';
     const DEFAULT_JASAZ_FM = '{"tcp":[{"type":"fragment","settings":{"packets":"tlshello","lengths":["0","104","1"],"delays":["0"],"maxSplit":"0"}},{"type":"fragment","settings":{"packets":"1-1","lengths":["114","1"],"delays":["1"],"maxSplit":"11"}}]}';
 
+    const SUB_OPT_KEY = 'nahan_sub_opts';
+    function saveSubOpts() {
+      try {
+        localStorage.setItem(SUB_OPT_KEY, JSON.stringify({
+          fragment: document.getElementById('subFragmentToggle')?.checked,
+          ech: document.getElementById('subEchToggle')?.checked,
+          bypassIr: document.getElementById('bypassIrToggle')?.checked,
+          blockAds: document.getElementById('blockAdsToggle')?.checked,
+          fp: document.getElementById('subFpSelect')?.value,
+        }));
+      } catch (_) {}
+    }
+    function restoreSubOpts() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(SUB_OPT_KEY) || 'null');
+        if (!saved) return;
+        const set = (id, v) => { const el = document.getElementById(id); if (el && typeof v === 'boolean') el.checked = v; };
+        set('subFragmentToggle', saved.fragment);
+        set('subEchToggle', saved.ech);
+        set('bypassIrToggle', saved.bypassIr);
+        set('blockAdsToggle', saved.blockAds);
+        const fp = document.getElementById('subFpSelect');
+        if (fp && saved.fp) fp.value = saved.fp;
+      } catch (_) {}
+    }
+
     function initJasazDefaults() {
       const cs = document.getElementById('subCsInput');
       const fm = document.getElementById('subFmInput');
       if (cs && !cs.value) cs.value = DEFAULT_JASAZ_CS;
       if (fm && !fm.value) fm.value = DEFAULT_JASAZ_FM;
+      restoreSubOpts();
     }
 
     function toggleAdvancedJasazParams() {
@@ -922,7 +949,8 @@
       const cs = document.getElementById('subCsInput').value.trim();
 
       const params = new URLSearchParams();
-      if (hasFrag) params.set('fragment', '1');
+      params.set('fragment', hasFrag ? '1' : '0');
+      saveSubOpts();
       if (hasEch) params.set('ech', '1');
       if (fp) params.set('fp', fp);
       if (cs && cs !== DEFAULT_JASAZ_CS) params.set('cs', cs);
