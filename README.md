@@ -10,7 +10,12 @@
 
 ## 🚀 نصب یک‌کلیکه
 
+1. ابتدا این مخزن را **Fork** کنید تا کپی آن در اکانت گیت‌هاب شما ساخته شود.
+2. سپس از روی فورک خودتان نصب کنید: دکمه زیر را بزنید، وارد کلودفلر شوید و مخزن فورک‌شده را انتخاب کنید؛ کلودفلر دیتابیس D1 و بایندینگ‌ها را خودکار می‌سازد.
+
 [![Deploy to Cloudflare Workers](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/itsyebekhe/NahanMini)
+
+3. بعد از نصب حتماً رمز پیش‌فرض (`admin123`) و مسیر اشتراک (`SUB_PATH`) را تغییر دهید.
 
 صفحه نصب: https://itsyebekhe.github.io/NahanMini/
 
