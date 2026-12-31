@@ -8,6 +8,14 @@
 
 ---
 
+## 🚀 نصب یک‌کلیکه
+
+[![Deploy to Cloudflare Workers](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/itsyebekhe/NahanMini)
+
+صفحه نصب: https://itsyebekhe.github.io/NahanMini/
+
+---
+
 ## 🌟 ویژگی‌های کلیدی
 
 - **طراحی سبک و بدون کد HTML درون Worker:** به دلایل امنیتی هیچ کد HTML درون کدهای ورکر قرار ندارد؛ تمام صفحات (`src/dash/login.html` و `src/dash/index.html`) به‌طور ریموت از گیت‌هاب با پشتیبان **jsDelivr CDN** لود می‌شوند.
