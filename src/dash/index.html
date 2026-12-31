@@ -894,6 +894,7 @@
     }
 
     let rawSubLinks = null;
+    const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
     const DEFAULT_JASAZ_CS = 'TLS_AES_256_GCM_SHA384:TLS_CHACHA20_POLY1305_SHA256:TLS_AES_128_GCM_SHA256:TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384:TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384:TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256:TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256:TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256:TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256';
     const DEFAULT_JASAZ_FM = '{"tcp":[{"type":"fragment","settings":{"packets":"tlshello","lengths":["0","104","1"],"delays":["0"],"maxSplit":"0"}},{"type":"fragment","settings":{"packets":"1-1","lengths":["114","1"],"delays":["1"],"maxSplit":"11"}}]}';
@@ -1170,11 +1171,11 @@
         return `
           <div style="display:flex; justify-content:space-between; align-items:center; background:var(--card-bg); border:1.5px solid var(--border); border-radius:var(--radius-sm); padding:8px 10px; margin-bottom:6px; font-size:0.8125rem;">
             <div>
-              <span style="font-family:'JetBrains Mono'; font-weight:700;">${item.ip}</span>
-              <span class="badge" style="margin-right:6px; font-size:0.6875rem;">${opTitle}</span>
-              <span style="color:var(--text-muted); font-size:0.75rem; margin-right:6px;">منبع: ${item.provider || 'CF'}</span>
+              <span style="font-family:'JetBrains Mono'; font-weight:700;">${esc(item.ip)}</span>
+              <span class="badge" style="margin-right:6px; font-size:0.6875rem;">${esc(opTitle)}</span>
+              <span style="color:var(--text-muted); font-size:0.75rem; margin-right:6px;">منبع: ${esc(item.provider || 'CF')}</span>
             </div>
-            <button class="btn" style="padding:4px 8px; font-size:0.75rem; min-height:28px;" onclick="addSingleCleanIp('${item.ip}')">+ افزودن</button>
+            <button class="btn" style="padding:4px 8px; font-size:0.75rem; min-height:28px;" onclick="addSingleCleanIp('${esc(item.ip)}')">+ افزودن</button>
           </div>
         `;
       }).join('');
@@ -1342,11 +1343,11 @@
       container.innerHTML = filteredDailyProxies.slice(0, 100).map(p => `
         <div style="display:flex; justify-content:space-between; align-items:center; background:var(--card-bg); border:1.5px solid var(--border); border-radius:var(--radius-sm); padding:8px 10px; margin-bottom:6px; font-size:0.8125rem;">
           <div>
-            <span style="font-family:'JetBrains Mono'; font-weight:700;">${p.ip}</span>
-            <span class="badge" style="margin-right:6px; font-size:0.6875rem;">${p.country}</span>
-            <span style="color:var(--text-muted); font-size:0.75rem; margin-right:6px;">${p.isp} (${p.location})</span>
+            <span style="font-family:'JetBrains Mono'; font-weight:700;">${esc(p.ip)}</span>
+            <span class="badge" style="margin-right:6px; font-size:0.6875rem;">${esc(p.country)}</span>
+            <span style="color:var(--text-muted); font-size:0.75rem; margin-right:6px;">${esc(p.isp)} (${esc(p.location)})</span>
           </div>
-          <button class="btn" style="padding:4px 8px; font-size:0.75rem; min-height:28px;" onclick="addSingleProxy('${p.ip}')">+ افزودن</button>
+          <button class="btn" style="padding:4px 8px; font-size:0.75rem; min-height:28px;" onclick="addSingleProxy('${esc(p.ip)}')">+ افزودن</button>
         </div>
       `).join('');
     }
@@ -1391,8 +1392,8 @@
       const cleanSel = document.getElementById('mapCleanIp');
       const proxySel = document.getElementById('mapProxyIp');
 
-      cleanSel.innerHTML = cleanList.map(ip => `<option value="${ip}">${ip}</option>`).join('');
-      proxySel.innerHTML = proxyList.map(ip => `<option value="${ip}">${ip}</option>`).join('');
+      cleanSel.innerHTML = cleanList.map(ip => `<option value="${esc(ip)}">${esc(ip)}</option>`).join('');
+      proxySel.innerHTML = proxyList.map(ip => `<option value="${esc(ip)}">${esc(ip)}</option>`).join('');
     }
 
     document.getElementById('cleanIps').addEventListener('input', updateDropdowns);
@@ -1406,10 +1407,10 @@
       }
       tbody.innerHTML = mappedNodes.map((n, i) => `
         <tr>
-          <td><strong>${n.name || '---'}</strong></td>
-          <td><span class="badge">${n.group || 'عمومی'}</span></td>
-          <td><code style="font-family:'JetBrains Mono';">${n.cleanIp}</code></td>
-          <td><code style="font-family:'JetBrains Mono';">${n.proxyIp || '---'}</code></td>
+          <td><strong>${esc(n.name || '---')}</strong></td>
+          <td><span class="badge">${esc(n.group || 'عمومی')}</span></td>
+          <td><code style="font-family:'JetBrains Mono';">${esc(n.cleanIp)}</code></td>
+          <td><code style="font-family:'JetBrains Mono';">${esc(n.proxyIp || '---')}</code></td>
           <td><button class="btn btn-danger" style="padding:4px 8px; font-size:0.75rem; min-height:30px;" onclick="deleteNode(${i})">حذف</button></td>
         </tr>
       `).join('');
@@ -1540,7 +1541,7 @@
     }
 
     function logout() {
-      document.cookie = "admin_token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
+      document.cookie = "admin_token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; Secure; SameSite=Strict;";
       localStorage.removeItem("admin_token");
       window.location.href = window.location.pathname.replace(/\/dash$/, '/login');
     }
